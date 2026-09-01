@@ -1,6 +1,4 @@
-unless Code.ensure_loaded?(DependencySources) do
-  Code.require_file("build_support/dependency_sources.exs", __DIR__)
-end
+if bootstrap = System.get_env("MIX_WORKSPACE_OPS_BOOTSTRAP"), do: Code.require_file(bootstrap)
 
 defmodule AITrace.ReplayEngine.MixProject do
   use Mix.Project
@@ -35,8 +33,8 @@ defmodule AITrace.ReplayEngine.MixProject do
 
   defp deps do
     [
-      DependencySources.dep(:aitrace, __DIR__),
-      DependencySources.dep(:ai_trace_replay_contracts, __DIR__),
+      workspace_dep({:aitrace, "~> 0.1.0"}),
+      workspace_dep({:ai_trace_replay_contracts, "~> 0.1.0"}),
       {:credo, "~> 1.7", only: [:dev, :test], runtime: false},
       {:dialyxir, "~> 1.4", only: [:dev, :test], runtime: false},
       {:ex_doc, "~> 0.40.1", only: :dev, runtime: false}
@@ -47,7 +45,13 @@ defmodule AITrace.ReplayEngine.MixProject do
     [
       licenses: ["MIT"],
       links: %{"GitHub" => @source_url},
-      files: ~w(lib build_support mix.exs README.md)
+      files: ~w(lib mix.exs README.md)
     ]
+  end
+
+  defp workspace_dep(committed) do
+    if function_exported?(MixWorkspaceOpsBootstrap, :dep, 2),
+      do: apply(MixWorkspaceOpsBootstrap, :dep, [committed, __DIR__]),
+      else: committed
   end
 end
